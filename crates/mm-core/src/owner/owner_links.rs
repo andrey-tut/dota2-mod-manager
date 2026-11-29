@@ -11,9 +11,18 @@ use crate::owner::Owner;
 pub fn take(o: &Owner, url: Option<&str>) {
     let routed = {
         let mut c = o.core();
-        crate::deep_links::route(url, &mut |code| {
-            crate::presets_service::import_preset_link(&mut c.library, &json!(code))
-        })
+        match url.filter(|u| is_preset_file(u)) {
+            // a .d2mm opened from the file manager: the same import a drop onto the window runs,
+            // answered on the channel a preset link answers on, so the window treats it alike
+            Some(file) => {
+                let ud = c.user_data.clone();
+                let res = crate::presets_service::import_preset_file(&mut c.library, &ud, std::path::Path::new(file));
+                Some(("preset-link", res))
+            }
+            None => crate::deep_links::route(url, &mut |code| {
+                crate::presets_service::import_preset_link(&mut c.library, &json!(code))
+            }),
+        }
     };
     let Some((channel, payload)) = routed else { return };
     let _ = o.shell.request("win.show", vec![]);
@@ -21,9 +30,21 @@ pub fn take(o: &Owner, url: Option<&str>) {
     o.shell.event(channel, vec![payload]);
 }
 
-/// The first d2mm:// link on a command line.
+/// A preset file the system handed over: an absolute path to an existing `.d2mm`. The file type
+/// is registered with Windows, Linux and macOS (tauri.conf.json's fileAssociations), and the system
+/// opens one by passing its path, not a d2mm:// link; until 2026-11-29 that path was dropped here.
+pub fn is_preset_file(arg: &str) -> bool {
+    let p = std::path::Path::new(arg);
+    p.is_absolute()
+        && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("d2mm"))
+        && std::fs::metadata(p).is_ok_and(|m| m.is_file())
+}
+
+/// The first d2mm:// link on a command line, or else the first .d2mm file on it.
 pub fn first(argv: &[String]) -> Option<String> {
     crate::deep_links::first_link(&argv.iter().map(|a| Value::String(a.clone())).collect::<Vec<_>>())
+        // argv[0] is the program itself and never a preset
+        .or_else(|| argv.iter().skip(1).find(|a| is_preset_file(a)).cloned())
 }
 
 #[cfg(test)]
@@ -77,6 +98,25 @@ mod tests {
         // a preset link the importer cannot read still reaches the window, which says so
         take(&o, Some("d2mm://preset/garbage"));
         assert!(told.0.lock().unwrap().last().unwrap().starts_with("preset-link "));
+
+        // a .d2mm the file manager opened: its path, not a link, and it reaches the window too
+        let file = ud.join("Shared Setup.D2MM");
+        std::fs::write(&file, b"not a zip").unwrap();
+        let path = file.to_string_lossy().into_owned();
+        let argv = vec!["/Applications/App".to_string(), "-psn_0_1".into(), path.clone()];
+        assert_eq!(first(&argv).as_deref(), Some(path.as_str()));
+        told.0.lock().unwrap().clear();
+        take(&o, Some(&path));
+        let got = told.0.lock().unwrap().clone();
+        assert_eq!(got.len(), 3, "{got:?}");
+        assert!(got[2].starts_with("preset-link "), "{got:?}");
+        assert!(got[2].contains("error"), "an unreadable file is answered with the importer's error: {got:?}");
+        // a link still wins over a file, and what is not an existing absolute .d2mm is no preset
+        let both = vec!["app".to_string(), path.clone(), "d2mm://preset/x".into()];
+        assert_eq!(first(&both).as_deref(), Some("d2mm://preset/x"));
+        assert_eq!(first(&["app".to_string(), ud.join("gone.d2mm").to_string_lossy().into()]), None);
+        assert_eq!(first(&["app".to_string(), "relative.d2mm".into()]), None);
+        assert_eq!(first(std::slice::from_ref(&path)), None, "argv[0] is the program");
         drop(o);
         let _ = std::fs::remove_dir_all(ud);
     }
