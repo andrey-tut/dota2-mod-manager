@@ -562,6 +562,16 @@ const EN = {
   "Предметы пака (выключено: {0})": "Items in the pack ({0} off)",
   "Предметы пака": "Items in the pack",
   "эффекты и иконки способностей: {0}": "ability effects and icons: {0}",
-  "Выключенный предмет вырезается и из тела героя, и из своего слота, вместе с его эффектами и иконками способностей: на его месте снова будет предмет из игры.": "An item switched off is cut out of the hero's body and out of its slot, its ability effects and icons with it: the game's own item is back in its place."
+  "Выключенный предмет вырезается и из тела героя, и из своего слота, вместе с его эффектами и иконками способностей: на его месте снова будет предмет из игры.": "An item switched off is cut out of the hero's body and out of its slot, its ability effects and icons with it: the game's own item is back in its place.",
+  "Послушать звуки мода": "Listen to the mod's sounds",
+  "Скачиваю мод, чтобы достать из него звуки…": "Downloading the mod to get its sounds out…",
+  "Не удалось достать звуки: {0}": "Could not get the sounds out: {0}",
+  "Ещё раз": "Try again",
+  "Звуки мода": "The mod's sounds",
+  "Звуки игры, которые включает мод": "The game's sounds the mod switches to",
+  "Своих звуков в моде нет, а звуков игры, на которые он ссылается, нет в папке игры.": "The mod brings no sounds of its own, and the game's sounds it points to are not in the game folder.",
+  "тишина: мод убирает этот звук": "silence: the mod takes this sound away",
+  "этот формат звука здесь не проигрывается": "this sound's format cannot be played here",
+  "Послушать": "Listen"
 };
 window.EN_MORE = EN;
