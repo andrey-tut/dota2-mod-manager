@@ -25,6 +25,8 @@ pub fn take(o: &Owner, url: Option<&str>) {
         }
     };
     let Some((channel, payload)) = routed else { return };
+    // which way it came, for a report about a link or a file that "did nothing"; not its contents
+    o.diag(&format!("link handed over: {}", if url.is_some_and(is_preset_file) { "a .d2mm file" } else { channel }));
     let _ = o.shell.request("win.show", vec![]);
     let _ = o.shell.request("win.focus", vec![]);
     o.shell.event(channel, vec![payload]);
