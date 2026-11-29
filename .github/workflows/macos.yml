@@ -22,9 +22,6 @@ on:
 
 permissions:
   contents: read
-  # only the attestation step uses these, and only on macos-test-build
-  id-token: write
-  attestations: write
 
 
 jobs:
@@ -33,6 +30,11 @@ jobs:
     # Not macos-latest: this port is the arm64 build, and an image that moved back to Intel would
     # still look green here while shipping a binary that is not the one being worked on.
     runs-on: macos-15
+    permissions:
+      contents: read
+      # the attestation step signs the dmg through Sigstore (only on macos-test-build)
+      id-token: write
+      attestations: write
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
