@@ -166,3 +166,5 @@ jobs:
           name: dmg
           path: target/release/bundle/dmg/*.dmg
           if-no-files-found: error
+          # a build to try, not a download channel: the release carries the attested one
+          retention-days: 7
